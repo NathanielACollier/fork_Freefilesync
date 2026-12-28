@@ -33,29 +33,30 @@ sudo pacman -S --needed base-devel wxwidgets-gtk3 openssl curl libidn2 libssh2 g
 ### 2. Build
 
 ```bash
-cd FreeFileSync/Source
+cd freefilesync_cpp/FreeFileSync/Source
 make -j$(nproc)          # builds ../Build/Bin/FreeFileSync_x86_64
 
 cd RealTimeSync
 make -j$(nproc)          # builds ../../Build/Bin/RealTimeSync_x86_64
 ```
 
-Binaries land in `FreeFileSync/Build/Bin/`. Remove them (and object files) with:
+Binaries land in `freefilesync_cpp/FreeFileSync/Build/Bin/`. Remove them (and object files) with:
 
 ```bash
-cd FreeFileSync/Source        && make clean
-cd FreeFileSync/Source/RealTimeSync && make clean
+cd freefilesync_cpp/FreeFileSync/Source           && make clean
+cd freefilesync_cpp/FreeFileSync/Source/RealTimeSync && make clean
 ```
 
 Object files are compiled into a temp directory (`/tmp/...`), so the source tree stays clean;
-`FreeFileSync/Build/Bin/` is git-ignored (see `.gitignore`). `FreeFileSync/Build/Resources`
-(sounds, icons, CSS, `cacert.pem`) contains **checked-in runtime assets** — do not delete.
+`freefilesync_cpp/FreeFileSync/Build/Bin/` is git-ignored (see `.gitignore`).
+`freefilesync_cpp/FreeFileSync/Build/Resources` (sounds, icons, CSS, `cacert.pem`) contains
+**checked-in runtime assets** — do not delete.
 
 ### 3. Run
 
 ```bash
-./FreeFileSync/Build/Bin/FreeFileSync_x86_64
-./FreeFileSync/Build/Bin/RealTimeSync_x86_64
+./freefilesync_cpp/FreeFileSync/Build/Bin/FreeFileSync_x86_64
+./freefilesync_cpp/FreeFileSync/Build/Bin/RealTimeSync_x86_64
 ```
 
 User configuration lives in `~/.config/FreeFileSync/` (`GlobalSettings.xml`, `*.ffs_cfg`,
@@ -66,12 +67,13 @@ User configuration lives in `~/.config/FreeFileSync/` (`GlobalSettings.xml`, `*.
 ## Important: stock-library build deviations
 
 The upstream project is designed to be built against **hand-patched dependencies** — see
-[`Bugs.txt`](Bugs.txt), which documents required patches to wxWidgets 3.4.0 (custom
-`wxColorHook` API, bug fixes), libssh2 (`MAX_SFTP_*` constants in the public header), and
-libcurl. Stock distro packages do not provide these.
+[`freefilesync_cpp/Bugs.txt`](freefilesync_cpp/Bugs.txt), which documents required patches to
+wxWidgets 3.4.0 (custom `wxColorHook` API, bug fixes), libssh2 (`MAX_SFTP_*` constants in the
+public header), and libcurl. Stock distro packages do not provide these.
 
 This fork has been adapted to build against **stock Arch packages** with the following small,
-documented deviations (each is marked with a comment in the code):
+documented deviations (each is marked with a comment in the code; all paths below are relative
+to `freefilesync_cpp/`):
 
 1. **`wx+/wx_color_hook_compat.h`** (new): shim providing the `wxColorHook`/`refGlobalColorHook()`
    API that `Bugs.txt` patches into wxWidgets. Stock wxWidgets never consults the hook, so the
@@ -99,20 +101,27 @@ builds and revert deviations 1–3.
 ## Repository layout
 
 ```
-FreeFileSync/Source/          main application (domain: base/, file systems: afs/, UI: ui/)
-FreeFileSync/Source/RealTimeSync/   RealTimeSync application
-FreeFileSync/Build/Resources/ runtime assets (checked in)
-zen/, zenXml/                 foundation/utility library (Zenju, GPL)
-wx+/                          wxWidgets helper library (Zenju, GPL)
-xBRZ/                         image scaling algorithm (3rd party)
-libcurl/, libssh2/            thin wrappers around system libcurl/libssh2
-Bugs.txt                      required patches for hand-built library dependencies
-docs/                         project documentation (incl. Avalonia/.NET migration blueprint)
+freefilesync_cpp/                 complete C++/wxWidgets source distribution (the original
+                                  FreeFileSync source download, reorganized into one folder)
+├── FreeFileSync/Source/          main application (domain: base/, file systems: afs/, UI: ui/)
+├── FreeFileSync/Source/RealTimeSync/   RealTimeSync application
+├── FreeFileSync/Build/Resources/ runtime assets (checked in)
+├── zen/, zenXml/                 foundation/utility library (Zenju, GPL)
+├── wx+/                          wxWidgets helper library (Zenju, GPL)
+├── xBRZ/                         image scaling algorithm (3rd party)
+├── libcurl/, libssh2/            thin wrappers around system libcurl/libssh2
+└── Bugs.txt                      required patches for hand-built library dependencies
+docs/                             project documentation (incl. Avalonia/.NET migration blueprint)
+README.md, .gitignore             repo-level files
 ```
+
+A future `freefilesync_avalonia/` will hold the .NET/C# + Avalonia port (see the migration
+blueprint below); it will not need any of the C++ folders above.
 
 ## Related documentation
 
 - [`docs/AGENTS_MigrateToAvalonia.md`](docs/AGENTS_MigrateToAvalonia.md) — blueprint for
   migrating this project to .NET/C# + Avalonia.
-- [`Bugs.txt`](Bugs.txt) — upstream library-patch notes.
-- [`Changelog.txt`](Changelog.txt), [`License.txt`](License.txt) (GPL-3.0).
+- [`freefilesync_cpp/Bugs.txt`](freefilesync_cpp/Bugs.txt) — upstream library-patch notes.
+- [`freefilesync_cpp/Changelog.txt`](freefilesync_cpp/Changelog.txt),
+  [`freefilesync_cpp/License.txt`](freefilesync_cpp/License.txt) (GPL-3.0).

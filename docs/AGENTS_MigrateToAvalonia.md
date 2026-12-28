@@ -6,6 +6,10 @@
 > C++ module to its .NET/Avalonia counterpart, calls out compatibility constraints, and ends
 > with a phased plan, a risk register, and a verification strategy.
 >
+> **Repo layout note:** the C++ tree has since been reorganized into `freefilesync_cpp/`; all
+> C++ paths cited in this document (e.g. `FreeFileSync/Source/base/...`, `zen/...`, `wx+/...`)
+> are relative to `freefilesync_cpp/`. The future .NET solution will live in `freefilesync_avalonia/`.
+>
 > **Target stack.** .NET 8 LTS (or newer), Avalonia 11.x, C# 12+. Cross-platform
 > (Windows / Linux / macOS), matching the original's intent.
 >

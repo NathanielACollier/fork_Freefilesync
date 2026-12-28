@@ -1,8 +1,8 @@
 # Build output
 # The Makefiles compile object files into a temp dir and link binaries into
-# FreeFileSync/Build/Bin/. Note: Build/Resources contains checked-in assets
-# (sounds, icons, CSS, cacert.pem) and must NOT be ignored.
-FreeFileSync/Build/Bin/
+# freefilesync_cpp/FreeFileSync/Build/Bin/. Note: Build/Resources contains
+# checked-in assets (sounds, icons, CSS, cacert.pem) and must NOT be ignored.
+freefilesync_cpp/FreeFileSync/Build/Bin/
 
 # Compiler / intermediate artifacts (in case builds are run in-tree)
 *.o
