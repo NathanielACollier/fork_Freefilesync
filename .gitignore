@@ -1,0 +1,27 @@
+# Build output
+# The Makefiles compile object files into a temp dir and link binaries into
+# FreeFileSync/Build/Bin/. Note: Build/Resources contains checked-in assets
+# (sounds, icons, CSS, cacert.pem) and must NOT be ignored.
+FreeFileSync/Build/Bin/
+
+# Compiler / intermediate artifacts (in case builds are run in-tree)
+*.o
+*.d
+*.obj
+*.a
+*.so
+*.so.*
+*.dylib
+
+# IDE / editor files
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.directory
+
+# OS junk
+.DS_Store
+Thumbs.db
