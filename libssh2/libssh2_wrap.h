@@ -22,6 +22,20 @@
     #error libssh2_sftp.h header guard changed
 #endif
 
+//-------------------------------------------------
+//Bugs.txt: stock libssh2 keeps these constants in its internal src/sftp.h;
+//the author's build moves them to the public header. Provide them here for
+//stock distro libssh2 packages (values pinned by static_assert in sftp.cpp):
+//-------------------------------------------------
+#ifndef MAX_SFTP_OUTGOING_SIZE
+    #define MAX_SFTP_OUTGOING_SIZE 30000
+#endif
+
+#ifndef MAX_SFTP_READ_SIZE
+    #define MAX_SFTP_READ_SIZE 30000
+#endif
+//-------------------------------------------------
+
 //fix libssh2 64-bit warning mess: https://github.com/libssh2/libssh2/pull/96
 #undef libssh2_userauth_password
 inline int libssh2_userauth_password(LIBSSH2_SESSION* session, const std::string& username, const std::string& password)
@@ -195,7 +209,9 @@ std::wstring formatSshStatusCode(int sc)
             ZEN_CASE_RETURN_STRING(LIBSSH2_ERROR_MAC_FAILURE);
             ZEN_CASE_RETURN_STRING(LIBSSH2_ERROR_HASH_INIT);
             ZEN_CASE_RETURN_STRING(LIBSSH2_ERROR_HASH_CALC);
+#ifdef LIBSSH2_ERROR_STORE_OVERFLOW //not present in stock libssh2 <= 1.11.1; author's build uses 1.11.2_DEV (Bugs.txt)!
             ZEN_CASE_RETURN_STRING(LIBSSH2_ERROR_STORE_OVERFLOW);
+#endif
 
         default:
             return replaceCpy<std::wstring>(L"SSH status %x", L"%x", numberTo<std::wstring>(sc));

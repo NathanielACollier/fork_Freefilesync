@@ -5,6 +5,7 @@
 // *****************************************************************************
 
 #include "darkmode.h"
+#include "wx_color_hook_compat.h" //stock wxWidgets lacks the wxColorHook API documented in Bugs.txt!
 #include <zen/sys_version.h>
 #include <wx/settings.h>
 #include <wx/window.h>

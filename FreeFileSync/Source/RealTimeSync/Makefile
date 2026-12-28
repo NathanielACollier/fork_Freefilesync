@@ -5,7 +5,8 @@ SHELL := /bin/bash
 #-o pipefail  consider all individual calls when using pipes
 #-c  execute the subsequent command string passed by Make
 CXX ?= g++
-exeName := RealTimeSync_$(shell arch)
+#"arch" command is not available on all distros (e.g. Arch Linux):
+exeName := RealTimeSync_$(shell uname -m)
 
 CXXFLAGS += -std=c++26 -pipe -I../../.. -I../../../zenXml -include "zen/i18n.h" \
            -DWXINTL_NO_GETTEXT_MACRO -DwxNO_IMPLICIT_WXSTRING_ENCODING -DwxNO_IMPLICIT_WXSTRING_CONV_TO_PTR \
@@ -22,6 +23,10 @@ LDFLAGS  += $(shell wx-config --libs std, aui, richtext --debug=no)
 CXXFLAGS += $(shell pkg-config --cflags gtk+-3.0)
 #treat as system headers so that warnings are hidden:
 CXXFLAGS += -isystem/usr/include/gtk-3.0
+
+#gtk/glib/gio are used directly (application.cpp) => must be on the link line
+#explicitly (wx-config --libs does NOT include them):
+LDFLAGS  += $(shell pkg-config --libs gtk+-3.0)
 
 cppFiles :=
 cppFiles += application.cpp

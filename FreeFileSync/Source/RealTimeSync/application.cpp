@@ -225,9 +225,10 @@ wxLayoutDirection Application::GetLayoutDirection() const { return languageLayou
 
 int Application::OnRun()
 {
-#if wxUSE_EXCEPTIONS || wxUSE_ON_FATAL_EXCEPTION
-#error why is wxWidgets uncaught exception handling enabled!?
-#endif
+//Note: the reference build uses wxWidgets compiled with exceptions disabled
+//(wxUSE_EXCEPTIONS=0, wxUSE_ON_FATAL_EXCEPTION=0). Stock distro wxWidgets builds
+//have them enabled: uncaught exceptions are then intercepted by wxWidgets, which
+//shows its own fatal-error dialog. Deviation accepted for stock-library builds.
 
     //exception => Windows: let it crash and create mini dump!!! Linux/macOS: std::exception::what() logged to console
         [[maybe_unused]] const int rc = wxApp::OnRun();

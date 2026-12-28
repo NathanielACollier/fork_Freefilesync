@@ -116,7 +116,7 @@ Zstring ansiToUtfEncoding(const std::string_view str) //throw SysError
                                 &error);       //GError** error
     if (!utfStr)
         throw SysError(formatGlibError("g_convert(" + std::string(str) + ", LATIN1 -> UTF-8)", error));
-    ZEN_ON_SCOPE_EXIT(::g_free(utfStr));
+    ZEN_ON_SCOPE_EXIT(g_free(utfStr)); //no "::" prefix: g_free is a macro since glib 2.78!
 
     return {utfStr, bytesWritten};
 
@@ -145,7 +145,7 @@ std::string utfToAnsiEncoding(const Zstring& str) //throw SysError
                                  &error);         //GError** error
     if (!ansiStr)
         throw SysError(formatGlibError("g_convert(" + utfTo<std::string>(strNorm) + ", UTF-8 -> LATIN1)", error));
-    ZEN_ON_SCOPE_EXIT(::g_free(ansiStr));
+    ZEN_ON_SCOPE_EXIT(g_free(ansiStr)); //no "::" prefix: g_free is a macro since glib 2.78!
 
     return {ansiStr, bytesWritten};
 

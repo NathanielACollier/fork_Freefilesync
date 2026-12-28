@@ -164,7 +164,7 @@ FileIconHolder fff::getIconByTemplatePath(const Zstring& templatePath, int maxSi
                                                       nullptr);             //gboolean* result_uncertain
     if (!contentType)
         throw SysError(formatSystemError("g_content_type_guess(" + copyStringTo<std::string>(templatePath) + ')', L"", L"Unknown content type."));
-    ZEN_ON_SCOPE_EXIT(::g_free(contentType));
+    ZEN_ON_SCOPE_EXIT(g_free(contentType)); //no "::" prefix: g_free is a macro since glib 2.78!
 
     GIcon* const fileIcon = ::g_content_type_get_icon(contentType);
     if (!fileIcon)

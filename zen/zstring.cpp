@@ -25,7 +25,7 @@ Zstring getUnicodeNormalForm_NonAsciiValidUtf(const Zstring& str, UnicodeNormalF
         gchar* strNorm = ::g_utf8_normalize(str.c_str(), str.size(), form == UnicodeNormalForm::nfc ? G_NORMALIZE_NFC : G_NORMALIZE_NFD);
         if (!strNorm)
             throw SysError(formatSystemError("g_utf8_normalize", L"", L"Conversion failed."));
-        ZEN_ON_SCOPE_EXIT(::g_free(strNorm));
+        ZEN_ON_SCOPE_EXIT(g_free(strNorm)); //no "::" prefix: g_free is a macro since glib 2.78!
 
         const std::string_view strNormView(strNorm, strSize(strNorm));
 
