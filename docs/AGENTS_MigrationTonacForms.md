@@ -33,15 +33,13 @@
 3. **Blueprint #1 is superseded here** for: the target solution layout (§2 — no Views/ViewModels),
    the UI mapping (§9.1 — replaced by §5 below), and phases 0/5/6/9 of its plan (§11 — adjusted
    in §7 below).
-4. **Before UI phases:** implement the Nac.Forms additions listed in the companion doc
-   (ADD-01…ADD-09) in the local Nac.Forms source, or start from the gaps they fill being absent
-   and defer those features.
-5. **Version caution:** the local Nac.Forms clone is `12.1.2.1` (commit `6f612d9`), but
-   nuget.org has published up to **`12.2.2.2`**. Run `git fetch && git pull` in
-   `/home/nathaniel/sc/dotnet/dotnetLib_nac.Forms` (origin:
-   `github.com/NathanielACollier/dotnetLib_nac.Forms`) and re-check the addition list before
-   building anything on it — the published package may already contain some of the proposed
-   additions.
+4. **Before UI phases:** the Nac.Forms additions listed in the companion doc (ADD-01…ADD-08) are
+   **implemented + headless-tested and published as `nac.Forms` 12.2.2.3** (ADD-02 needed **no new
+   code** — the existing splitter covers it; ADD-09 stays deferred). Build the UI directly on them
+   via `PackageReference` (or `ProjectReference`) — no separate "additions" phase is needed.
+5. **Version (published 2026-12-29):** the additions are committed on branch
+   `Additions-needed-by-FreeFileSync-port` (HEAD `b78daa1`) and pushed to nuget.org as
+   **`12.2.2.3`** (Avalonia **12.2.2**). The local tree is in sync with nuget.org.
 
 ---
 
@@ -81,17 +79,17 @@
 
 ## 2. Nac.Forms: facts and local source
 
-| Fact | Value (verified 2026-12-28) |
+| Fact | Value (verified 2026-12-29) |
 |---|---|
-| What it is | Fluent-API shortcut layer over **Avalonia 12.1.2** for building GUI apps quickly on Linux/macOS/Windows |
+| What it is | Fluent-API shortcut layer over **Avalonia 12.2.2** for building GUI apps quickly on Linux/macOS/Windows |
 | Author | Nathaniel Collier (repo owner) — MIT license |
 | NuGet PackageId | `nac.Forms` |
-| Local source version | **12.1.2.1** (`net10.0`, `LangVersion=latest`, `GeneratePackageOnBuild=true`) |
-| nuget.org latest | **12.2.2.2** (published; local clone may be behind — `git pull` first) |
+| Local source version | **12.2.2.3** (`net10.0`, `LangVersion=latest`, `GeneratePackageOnBuild=true`) |
+| nuget.org latest | **12.2.2.3** — the additions are **published** (2026-12-29); local clone in sync |
 | **Local source path** | **`/home/nathaniel/sc/dotnet/dotnetLib_nac.Forms`** |
-| Git origin | `git@github.com:NathanielACollier/dotnetLib_nac.Forms.git` (branch `master`, HEAD `6f612d9` "Avalonia 12.1.2") |
-| Solution | `dotnetCoreAvaloniaNCForms.sln` — projects: `nac.Forms` (library), `TestApp` (example suite), `nac.Forms.UITesterApp` (manual harness), `Tests` (MSTest: `FormTests`, `TextBlockTests`, `UtilTests`) |
-| Dependencies | `Avalonia.Desktop` 12.1.2, `Avalonia.Themes.Simple` 12.1.2, `Avalonia.Controls.DataGrid` 12.1.2, `nac.Logging` 1.0.10, `nac.utilities` 1.0.5, `nac.CSSParsing` 1.0.2 |
+| Git origin | `git@github.com:NathanielACollier/dotnetLib_nac.Forms.git` (branch `Additions-needed-by-FreeFileSync-port`, HEAD `b78daa1` "Increment version"; the ADD-01…08 additions + headless tests are committed here) |
+| Solution | `dotnetCoreAvaloniaNCForms.sln` — projects: `nac.Forms` (library), `TestApp` (example suite), `nac.Forms.UITesterApp` (manual harness), `Tests` (MSTest: legacy `FormTests`/`TextBlockTests`/`UtilTests` + the headless `HeadlessTesting/` suite) |
+| Dependencies | `Avalonia.Desktop` 12.2.2, `Avalonia.Themes.Simple` 12.2.2, `Avalonia.Controls.DataGrid` 12.1.2, `nac.Logging` 1.0.10, `nac.utilities` 1.0.5, `nac.CSSParsing` 1.0.2 |
 | Sibling local sources | `/home/nathaniel/sc/dotnet/dotnetLib_nac.utilities`, `/home/nathaniel/sc/dotnetLib_nac.Logging` |
 | .NET SDK on this machine | 10.0.4xx and 11.0.100 installed (default `11.0.100`) — `net10.0` targets build fine |
 | NuGet cache state | `~/.nuget/packages/nac.forms/` holds only legacy 1.0.6–2.4.6; 12.x not cached locally |
@@ -115,9 +113,9 @@ nac.Forms/
 **Consumption options** (in preference order):
 
 1. **ProjectReference** to `/home/nathaniel/sc/dotnet/dotnetLib_nac.Forms/nac.Forms/nac.Forms.csproj`
-   while developing — fastest loop, required anyway for the additions work.
-2. **PackageReference** `nac.Forms` from nuget.org (e.g. `12.2.2.2`) once the local tree is
-   synced and stable.
+   while developing — fastest loop; use it when iterating on the library itself.
+2. **PackageReference** `nac.Forms` **`12.2.2.3`** from nuget.org — the additions are published,
+   so this is the default for the FFS app (no local library checkout required).
 3. `dotnet pack` + local NuGet feed for intermediate builds (`GeneratePackageOnBuild=true`
    already emits `.nupkg` on every build into `nac.Forms/bin/...`).
 
@@ -256,7 +254,7 @@ addition (ID from the companion doc).
 | Custom-painted speed graph (`wx+/graph`) | Custom Avalonia `Control` via `_Extend_AddRowToHost` | 🔧 |
 | Log panel (RTS / batch output) | Read-only multiline `TextBoxFor` + `Style` (monospace); promote to library later if needed | 🔧 |
 | Images/icons (`wx+/image_resources`) | `Image(modelFieldName)`; Avalonia does DPI scaling — **drop xBRZ** | ✅ |
-| Triple splitter: tree \| results \| settings (`ui/triple_splitter`, `wxSplitterWindow`) | Proportional split with draggable divider | ➕ **ADD-02** |
+| Triple splitter: tree \| results \| settings (`ui/triple_splitter`, `wxSplitterWindow`) | Proportional split w/ draggable divider — **existing** `HorizontalGroup`/`VerticalGroup(…, isSplit: true)` + `Style.widthPercent/heightPercent` (ADD-02 needed no new code) | ✅ |
 | File grid: virtual rows, per-row checkboxes, icons (`ui/file_grid`, `wx+/grid.h`) | `TableView<T>` + `Column.template` hosting `CheckBoxFor` / `Image` cells | ➕ **ADD-01** (checkbox cell); rest ✅ |
 | Folder tree (`ui/tree_grid`, `wxTreeCtrl`) | First-class fluent `TreeView<T>` | ➕ **ADD-04** |
 | Settings radio groups (direction, variant, delete handling) | `RadioGroup<T>` / `RadioButtonFor` | ➕ **ADD-05** |
@@ -277,7 +275,7 @@ implementation locations in the Nac.Forms source, effort estimates, and test pla
 | ID | Addition | Priority | Blocks |
 |---|---|---|---|
 | ADD-01 | `CheckBoxFor` / `CheckBox` | Critical | File-grid selection cells, settings toggles |
-| ADD-02 | `HorizontalSplit` / `VerticalSplit` | Critical | Main window triple-splitter layout |
+| ADD-02 | Split panes — ✅ **no new API** (existing `HorizontalGroup`/`VerticalGroup(…, isSplit: true)` + `Style` percent) | Critical | Main window triple-splitter layout |
 | ADD-03 | Drag & drop (`AllowDropFiles` / `Style.OnDropFiles`) | Critical | Folder-pair DnD, grid DnD |
 | ADD-04 | `TreeView<T>` fluent factory | High | Folder tree screen |
 | ADD-05 | `RadioGroup<T>` / `RadioButtonFor` | High | Settings dialogs |
@@ -286,9 +284,12 @@ implementation locations in the Nac.Forms source, effort estimates, and test pla
 | ADD-08 | Dark/light theme switch (`SetDarkMode`) | Medium | Dark-mode parity |
 | ADD-09 | Tray icon (platform-native) | Low (defer) | Minimize-to-tray, RTS tray |
 
-**Rule:** implement an addition in the local Nac.Forms source *before* the UI phase that needs
-it (plan phase 3.5, §7). Do not fork Nac.Forms inside `Ffs.App`; do not reimplement a missing
-control ad-hoc in app code when a library addition is specified.
+**Status (2026-12-29):** ADD-01 and ADD-03…ADD-08 are **implemented + headless-tested and
+published as `nac.Forms` 12.2.2.3** (branch `Additions-needed-by-FreeFileSync-port`); ADD-02
+needed no new code; ADD-09 stays deferred. Review also fixed TreeView lazy loading (a placeholder
+keeps childless nodes expandable — companion ADD-04). **Rule (unchanged):** do not fork Nac.Forms
+inside `Ffs.App`; do not reimplement a control ad-hoc in app code when a library addition covers
+it.
 
 ---
 
@@ -298,7 +299,8 @@ Phases 1–4 and 7–8 are **identical** to blueprint #1 (UI-free work). Phases 
 restated here for the Nac.Forms stack. Each phase stays independently buildable/testable.
 
 - **Phase 0 — Scaffolding (adjusted).** Create `freefilesync_avalonia/` (§3), `net10.0`,
-  ProjectReference to local Nac.Forms (or PackageReference once synced).
+  PackageReference `nac.Forms` **12.2.2.3** (or a ProjectReference to the local source while
+  iterating on the library).
   *Deliverable:* `dotnet build` green; a `Form.NewForm()...Display()` window opens on Linux.
 - **Phase 1 — Core domain.** *Unchanged* (blueprint #1): port `structures`, `file_hierarchy`,
   `path_filter`, `comparison` → `Ffs.Core`; unit tests pass.
@@ -306,10 +308,11 @@ restated here for the Nac.Forms stack. Each phase stays independently buildable/
   `parallel_scan`, `dir_lock`, `speed_test`, `multi_rename`; headless two-way sync correct.
 - **Phase 3 — Data compatibility.** *Unchanged — hard requirement*: golden-file round-trip tests
   for `.ffs_db` byte-identity, `GlobalSettings.xml` (format 28), `.ffs_cfg` (format 23).
-- **Phase 3.5 — Nac.Forms additions (new).** Sync the Nac.Forms clone (`git pull`; reconcile
-  local 12.1.2.1 vs published 12.2.2.2), then implement ADD-01…ADD-08 per the companion doc
-  (ADD-09 optional/deferred). Each addition lands with MSTest coverage in `Tests/`.
-  *Deliverable:* packed/built Nac.Forms with additions; `dotnet test` green.
+- **Phase 3.5 — Nac.Forms additions (new).** ✅ **Done + published (2026-12-29):** ADD-01…ADD-08
+  are implemented + headless-tested (ADD-02 needed no new code — the existing splitter covers it;
+  ADD-09 deferred) and shipped as **`nac.Forms` 12.2.2.3** on nuget.org. Each addition has MSTest
+  coverage in `Tests/HeadlessTesting/`. *Deliverable:* met — 19 headless tests green; package
+  published.
 - **Phase 4 — AFS native.** *Unchanged*: `System.IO` backend + trash integration tests.
 - **Phase 5 — UI shell (Nac.Forms).** `Ffs.App` main window: menu bar (`Menu`), folder-pair
   editor (`DirectoryPathFor` + `ShowOpenFolderDialog`), run/cancel (`Button`), progress
@@ -343,13 +346,13 @@ restated here for the Nac.Forms stack. Each phase stays independently buildable/
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <!-- Option A (development): local source -->
+  <!-- Default: released package (the ADD-01…08 additions ship in nac.Forms 12.2.2.3) -->
   <ItemGroup>
-    <ProjectReference Include="/home/nathaniel/sc/dotnet/dotnetLib_nac.Forms/nac.Forms/nac.Forms.csproj" />
+    <PackageReference Include="nac.Forms" Version="12.2.2.3" />
   </ItemGroup>
 
-  <!-- Option B (released): NuGet -->
-  <!-- <ItemGroup><PackageReference Include="nac.Forms" Version="12.2.2.2" /></ItemGroup> -->
+  <!-- Alternative (iterating on the library): local source ProjectReference -->
+  <!-- <ItemGroup><ProjectReference Include="/home/nathaniel/sc/dotnet/dotnetLib_nac.Forms/nac.Forms/nac.Forms.csproj" /></ItemGroup> -->
 
   <ItemGroup>
     <ProjectReference Include="../Ffs.Core/Ffs.Core.csproj" />
@@ -360,7 +363,9 @@ restated here for the Nac.Forms stack. Each phase stays independently buildable/
 ```
 
 - Theme: `Avalonia.Themes.Simple` comes transitively via nac.Forms; no app-side theme setup
-  needed initially (dark mode = ADD-08).
+  needed initially. ⚠️ SimpleTheme 12.2.2 ships **no dark/light variant**, so ADD-08's
+  `SetDarkMode`/`IsDarkMode` switch has **no visual effect** until the app opts into a
+  variant-aware theme (e.g. Avalonia Fluent) app-side via `Form.NewForm(beforeAppBuilderInit)`.
 - `Form.NewForm(beforeAppBuilderInit)` is the sanctioned hook for app-level configuration
   (e.g. nac.Logging wiring) before Avalonia starts.
 - For a local-feed workflow: `dotnet pack` the Nac.Forms project, add the output dir as a NuGet
@@ -372,11 +377,11 @@ restated here for the Nac.Forms stack. Each phase stays independently buildable/
 
 | # | Risk | Impact | Mitigation |
 |---|---|---|---|
-| N1 | Local Nac.Forms clone (12.1.2.1) behind published NuGet (12.2.2.2) — additions might duplicate shipped work | Wasted effort, merge conflicts | `git fetch/pull` + diff published changelog before phase 3.5; re-verify each ADD against current source |
+| N1 | ~~Local clone behind published NuGet — additions might duplicate shipped work~~ **RESOLVED:** clone synced + each ADD re-verified; additions published as **12.2.2.3** (2026-12-29) | None (was: wasted effort / merge conflicts) | Additions implemented against the synced tree, then released |
 | N2 | `TableView`/DataGrid performance on 100k+ file grids | UI freezes on large folders | `onVisibleRowsChanged` virtualization hook exists — run a Phase-6 spike early; consider typed `DataContext` rows instead of per-row `BindableDynamicDictionary` if memory-bound |
 | N3 | Fluent API expressiveness ceiling for complex screens | Workarounds creep into app code | Composition primitives + `_Extend_*`; anything recurring becomes an addition (companion doc governs) |
-| N4 | Avalonia 12 novelty (Simple theme limits, sparse docs) | Unknowns in styling/theming | ADD-08 validates dark variant early; fallback: FluentTheme migration is an app-side decision |
-| N5 | Tray icon has no Avalonia 12 API (verified: zero TrayIcon hits in Avalonia 12.1.2 assemblies) | Phase-9 feature may slip | ADD-09 explicitly deferred; window-minimize is the interim behavior |
+| N4 | Avalonia 12 novelty (Simple theme limits, sparse docs) | Unknowns in styling/theming | **Confirmed:** SimpleTheme 12.2.2 has no dark variant — ADD-08 ships the switch forward-compatible; FluentTheme migration is the app-side path for dark mode |
+| N5 | Tray icon has no Avalonia 12 API (verified: zero TrayIcon hits in Avalonia 12.2.2 assemblies) | Phase-9 feature may slip | ADD-09 explicitly deferred; window-minimize is the interim behavior |
 | N6 | Single-maintainer library | Breaking changes | Owner is also repo owner — coordination cost is ~zero; keep additions convention-compliant (§ companion doc §1) |
 | N7 | `net10.0` requirement vs older SDKs on other dev machines | Build friction | SDKs 10.0.4xx + 11.0.100 verified on this machine; document in README |
 

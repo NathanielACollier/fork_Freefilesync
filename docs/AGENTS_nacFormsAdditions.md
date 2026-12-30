@@ -6,12 +6,15 @@
 > contributions to the library — **not** workarounds inside the app.
 >
 > **Nac.Forms local source:** `/home/nathaniel/sc/dotnet/dotnetLib_nac.Forms`
-> (git origin `github.com/NathanielACollier/dotnetLib_nac.Forms`, branch `master`,
-> HEAD `6f612d9` "Avalonia 12.1.2", version **12.1.2.1**, `net10.0`, Avalonia **12.1.2**).
+> (git origin `github.com/NathanielACollier/dotnetLib_nac.Forms`, branch
+> `Additions-needed-by-FreeFileSync-port`, HEAD `b78daa1` "Increment version", version
+> **12.2.2.3** — **published to nuget.org**; `net10.0`, Avalonia **12.2.2**).
 >
-> ⚠️ **Version caution:** nuget.org has published up to **12.2.2.2** — newer than this local
-> clone. Before implementing anything here: `git fetch && git pull` in the Nac.Forms repo and
-> re-verify each ADD below against the current source; some may already exist.
+> ✅ **Implemented + released (2026-12-29):** ADD-01 and ADD-03…ADD-08 are implemented +
+> headless-tested (19 MSTest cases, all green) and shipped as **nac.Forms 12.2.2.3** on nuget.org
+> — consume via `PackageReference` or `ProjectReference`. **ADD-02 needed no new code** (the
+> existing splitter already covers it) and **ADD-09 stays deferred** (Avalonia 12 has no tray
+> API). As-built notes are recorded in each ADD section; the test strategy is in §1.9.
 
 ---
 
@@ -22,7 +25,7 @@ Nine additions are specified, in recommended implementation order:
 | ID | Addition | Priority | Effort | Blocks (FFS feature) |
 |---|---|---|---|---|
 | ADD-01 | `CheckBoxFor` / `CheckBox` | **Critical** | S | File-grid selection cells; settings toggles |
-| ADD-02 | `HorizontalSplit` / `VerticalSplit` | **Critical** | M | Main-window triple splitter (tree \| results \| settings) |
+| ADD-02 | Split panes — **no new API**: existing `VerticalGroup`/`HorizontalGroup(…, isSplit: true)` + `Style.widthPercent/heightPercent` | **Critical** | — | Main-window triple splitter (tree \| results \| settings) |
 | ADD-03 | Drag & drop (`AllowDropFiles`, `Style.OnDropFiles`) | **Critical** | S/M | Drag folders into path fields; drag files into grids |
 | ADD-04 | `TreeView<T>` fluent factory | High | M | Folder tree (`tree_grid`) |
 | ADD-05 | `RadioGroup<T>` / `RadioButtonFor` | High | S/M | Settings (direction, variant, delete handling) |
@@ -65,8 +68,13 @@ library stays coherent:
    builder is the in-code precedent).
 8. **Escape hatches stay as they are** (`_Extend_*` in `Form.ExposeInternals.cs`) — they are the
    app-side integration seam, not a substitute for missing basics.
-9. **Tests:** MSTest in `Tests/` (`FormTests.cs`, `TextBlockTests.cs`, `UtilTests.cs` pattern);
-   manual verification through `TestApp/` and `nac.Forms.UITesterApp/`.
+9. **Tests:** new UI tests use the repo's **headless harness** in `Tests/HeadlessTesting/`
+   (`HeadlessForm.Create()` → `Build(f => ..., dataContext: model)` → `On(v => ...)` /
+   `Run(...)`, every UI call inside a Dispatch; a `ViewModelBase` model supplies the fields) —
+   **not** the older `Display()` pattern in `FormTests.cs`/`TextBlockTests.cs` (which blocks on
+   a real display and hangs headless). Run them **filtered** (headless contamination rule):
+   `dotnet test Tests/Tests.csproj --filter "FullyQualifiedName~Headless<Feature>"`.
+   Manual verification through `TestApp/` and `nac.Forms.UITesterApp/`.
 10. **Versioning:** the 4th component tracks edits (12.1.2.**1**); version aligns with the
     Avalonia major. Commit style follows the repo history ("increment version", feature commits).
     `GeneratePackageOnBuild=true` emits the `.nupkg` automatically.
@@ -76,13 +84,14 @@ library stays coherent:
 ## 2. Workflow: build, test, pack, consume
 
 ```bash
-# 0. Sync first — local clone may be behind nuget.org (12.1.2.1 vs 12.2.2.2)
+# 0. Clone is at 12.2.2.3 (additions published 2026-12-29); re-sync only if it falls behind:
 cd /home/nathaniel/sc/dotnet/dotnetLib_nac.Forms
 git fetch && git pull            # reconcile; re-verify the ADD list against updated source
 
 # 1. Build + test the library
 dotnet build nac.Forms/nac.Forms.csproj
-dotnet test  Tests/Tests.csproj
+# ⚠ run tests FILTERED — the full suite blocks on Display() (FormTests/TextBlockTests):
+dotnet test  Tests/Tests.csproj --filter "FullyQualifiedName~Headless"
 
 # 2. Manual check in the harnesses
 dotnet run --project TestApp
@@ -170,6 +179,13 @@ Effort scale: **S** ≈ hours · **M** ≈ 1–2 days · **L** ≈ week+.
 
 ### ADD-01 — CheckBox (Critical, S)
 
+> ✅ **AS-BUILT (2026-12-28):** implemented in `Form.CheckBox.cs` + 4 headless tests
+> (`HeadlessCheckBoxTests.cs`). As-built detail: `CheckBox.IsChecked` is Avalonia's `bool?`
+> (null = indeterminate), so the binding is `AddBinding<bool?>` with converters (the model holds
+> a plain `bool`; indeterminate is never written back) and `setModelIfNull(field, false)` seeds
+> the default. The stateless `CheckBox(text, onToggled)` variant subscribes via `GetObservable` +
+> `AnonymousObserver<bool?>`. The proposal below is kept for reference.
+
 **FFS rationale:** the comparison grid renders a selection checkbox per file row (column
 template); settings dialogs use bool toggles throughout.
 
@@ -199,6 +215,15 @@ public Form CheckBox(string text, Action<bool> onToggled, Style style = null)
 ---
 
 ### ADD-02 — SplitContainer: `HorizontalSplit` / `VerticalSplit` (Critical, M)
+
+> ✅ **AS-BUILT (2026-12-28): no new code was needed.** The existing `VerticalGroup` /
+> `HorizontalGroup` already provide a resizable split: pass `isSplit: true` and a `GridSplitter`
+> is inserted between the panes, and a child's `Style.widthPercent` / `heightPercent` (object
+> initializer `new Style { heightPercent = 50 }` or CSS `"height: 50%"`) turns its row/column
+> into a proportional (star) share. The FFS triple splitter is a composition of these (e.g. a
+> `HorizontalGroup` whose three children are `VerticalGroup`s). Verified by
+> `Tests/HeadlessTesting/HeadlessSplitLayoutTests.cs`. The original proposal below is kept for
+> reference but was **not** implemented.
 
 **FFS rationale:** the main window is a `wxSplitterWindow`-based **triple splitter**: folder
 tree | comparison results | settings — all resizable. This is the single most structural missing
@@ -253,6 +278,14 @@ shape).
 
 ### ADD-03 — Drag & drop (Critical, S/M)
 
+> ✅ **AS-BUILT (2026-12-28):** implemented — `Form.DragDrop.cs` (`AllowDropFiles`),
+> `model/Style.cs` (`OnDropFiles`), and `lib/styleUtil.cs` (`SetupFileDrop` /
+> `ExtractDroppedFilePaths`, wired in `styleGeneric` so every styled control inherits it) +
+> 2 headless tests (`HeadlessDragDropTests.cs`, which assert the `AllowDrop` wiring; a real drop
+> payload can't be synthesized headless). As-built API detail: the drop handler reads
+> `e.DataTransfer.TryGetFiles()` → `IStorageItem[]?` → `Path.LocalPath` (the property is
+> `DragEventArgs.DragEffects`, not `DragDropEffects`). The proposal below is kept for reference.
+
 **FFS rationale:** users drag folders from the file manager into the folder-pair editor; the
 comparison grid accepts dropped files/folders. C++: `wx+/file_drop.cpp`.
 
@@ -283,6 +316,16 @@ onto a `DirectoryPathFor` field in `UITesterApp` and assert the model updates.
 ---
 
 ### ADD-04 — TreeView fluent factory (High, M)
+
+> ✅ **AS-BUILT (2026-12-29):** implemented in `Form.TreeView.cs` + 4 headless tests
+> (`HeadlessTreeViewTests.cs`), shipped in **12.2.2.3**. Lazy expansion calls `childrenSelector`
+> on the first `IsExpanded` (children are never materialized up front). **Key review fix
+> (`e140076`):** each lazy node is seeded with a `"..."` placeholder `TreeViewItem` — both
+> Avalonia themes hide a childless node's expand chevron (`:empty` pseudo-class) and Avalonia
+> only honors expand gestures on nodes that have items, so without the placeholder a lazy node
+> could never be expanded at all. The first expansion swaps the placeholder for the real
+> children; a genuinely empty folder ends up childless again (reads as a leaf). The proposal
+> below is kept for reference.
 
 **FFS rationale:** the folder-tree pane (`ui/tree_grid.cpp`, custom `wxTreeCtrl` over
 `base/file_hierarchy.h`) shows the left folder's hierarchy with per-node status; selection
@@ -352,6 +395,13 @@ bound to an enum.
 
 ### ADD-06 — Open/Save file dialogs (Medium, S)
 
+> ✅ **AS-BUILT (2026-12-28):** implemented in `Form.FileSystem.cs`. As-built contract detail:
+> both dialogs return **`""` on cancel** (matching the existing `ShowOpenFolderDialog` repo
+> convention — not `null`); `pattern` is a **simple glob** (`*.xml`, `*.ffs_db`), not
+> FileFilterParser syntax; and `TryGetFolderFromPathAsync` takes a **`Uri`**, so
+> `initialDirectory` is wrapped in a best-effort `new Uri(...)` (try/catch `UriFormatException` +
+> null-check). `FilePathFor`/`DirectoryPathFor` also gained an optional `Style` parameter.
+
 **FFS rationale:** config import/export, `.ffs_db` golden files, RealTimeSync command/script
 selection, log-file saving. `ShowOpenFolderDialog()` already exists — these complete the trio.
 
@@ -406,6 +456,16 @@ public Form SetStatusBar(string text)
 
 ### ADD-08 — Dark/light theme switch (Medium, S/M)
 
+> ✅ **AS-BUILT (2026-12-28):** implemented in `Form.Theme.cs` (`SetDarkMode`/`IsDarkMode` via
+> `Application.RequestedThemeVariant` + a pending flag applied at app creation). **Key finding:**
+> `Avalonia.Themes.Simple` **12.2.2 ships no dark/light variant**, so flipping the requested
+> variant has **no visual effect** until the app uses a variant-aware theme (e.g. Avalonia's
+> Fluent theme, addable app-side via `NewForm(beforeAppBuilderInit)` / `_Extend_AccessApp`). No
+> new package dependency was added and the theme is not swapped — the switch ships
+> forward-compatible. The headless test (`HeadlessThemeTests.cs`) asserts the `IsDarkMode` state
+> machine; the variant request can't be observed headless (SimpleTheme). The proposal below is
+> kept for reference.
+
 **FFS rationale:** parity with `wx+/darkmode.cpp` (which detects the GTK theme and adapts
 colors). FFS users expect dark mode; the .NET port should offer an explicit switch (and later
 follow-the-OS).
@@ -436,11 +496,14 @@ flipping a form with mixed styling.
 
 ### ADD-09 — Tray icon (Low priority — DEFER, L)
 
+> ⏸ **AS-BUILT (2026-12-28): remains DEFERRED.** Re-verified against Avalonia **12.2.2** — still
+> no tray/status-icon API. No code shipped.
+
 **FFS rationale:** C++ has `ui/tray_icon.cpp` + `wx+/taskbar.cpp` (minimize-to-tray for FFS;
 RTS lives in the tray). Nice parity, **not** on the critical path.
 
-**Hard truth (verified):** Avalonia 12.1.2 has **no tray/status-icon API** — zero `TrayIcon` /
-`StatusIcon` hits in the `avalonia` and `avalonia.desktop` 12.1.2 assemblies. There is no
+**Hard truth (verified):** Avalonia 12.2.2 has **no tray/status-icon API** — zero `TrayIcon` /
+`StatusIcon` hits in the `avalonia` and `avalonia.desktop` 12.2.2 assemblies. There is no
 pure-managed implementation; this addition is inherently platform-native interop:
 
 | Platform | Mechanism |
@@ -495,6 +558,10 @@ public class TrayIconEvent
 
 ## 7. Priority & ordering
 
+> ✅ **AS-BUILT (2026-12-29):** ADD-01 and ADD-03…ADD-08 are all **implemented + headless-tested**
+> (19 MSTest cases, green) and **shipped as nac.Forms 12.2.2.3** on nuget.org; ADD-02 needed **no
+> new code**; ADD-09 stays **deferred**. The ordered list below was the original plan.
+
 Dependency-aware order (matches migration phase 3.5 in
 [`AGENTS_MigrationTonacForms.md`](AGENTS_MigrationTonacForms.md) §7):
 
@@ -505,11 +572,16 @@ Dependency-aware order (matches migration phase 3.5 in
 5. **ADD-07 StatusBar** (S) — trivial, needed by phase 5 UI shell.
 6. **ADD-05 RadioGroup** (S/M) — settings dialogs (phase 5/6).
 7. **ADD-04 TreeView** (M) — tree pane (phase 6); lazy loading design keeps it bounded.
-8. **ADD-08 Dark mode** (S/M) — parity polish; verify Simple-theme dark first.
+8. **ADD-08 Dark mode** (S/M) — parity polish; ⚠️ SimpleTheme 12.2.2 has **no dark variant** — the
+   switch ships forward-compatible, but visual effect needs a variant-aware theme app-side
+   (e.g. Fluent); see the ADD-08 as-built note.
 9. **ADD-09 Tray** (L) — deferred; decide at phase 9 whether it's worth the native interop.
 
-Each addition lands as: code in the Nac.Forms repo → MSTest in `Tests/` → harness entry in
-`TestApp`/`UITesterApp` → version increment → (optionally) `dotnet pack` + local-feed push.
+Each addition landed as: code in the Nac.Forms repo → headless MSTest in `Tests/HeadlessTesting/`
+(run **filtered**; no `Display()`) → version increment → **published to nuget.org (`12.2.2.3`)**.
+As-built, the `TestApp` manual harness also gained a dark-mode toggle (`TestFunctionGroups/Theme.cs`,
+`4ddd728` — a stateless `CheckBox` driving `Form.SetDarkMode`/`IsDarkMode`); the headless tests
+cover the additions, and manual visual verification remains available via `TestApp`/`UITesterApp`.
 
 ---
 
