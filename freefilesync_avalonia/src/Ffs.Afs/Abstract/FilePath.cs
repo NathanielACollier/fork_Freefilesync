@@ -35,5 +35,26 @@ namespace Ffs.Afs.Abstract
             //C++: output.reserve(...); return std::move(output) + FILE_NAME_SEPARATOR + relPath;
             return basePath + FileNameSeparator + relPath; //
         }
+
+        //C++: inline Zstring getItemName(itemPath) { return afterLast(itemPath, FILE_NAME_SEPARATOR, IfNotFoundReturn::all); }
+        public static string GetItemName(string itemPath)
+        {
+            int pos = itemPath.LastIndexOf(FileNameSeparator);
+            return pos >= 0 ? itemPath[(pos + 1)..] : itemPath; //IfNotFoundReturn::all: whole string if no separator
+        }
+
+        //C++: std::optional<Zstring> getParentFolderPath(itemPath) — parsePathComponents-based (volume/UNC aware).
+        //SIMPLIFIED for absolute POSIX paths; the full parsePathComponents resolver lands with the
+        //path-phrase work (blueprint §4.1). Caveats: relative names, UNC/volume roots and trailing
+        //separator normalization are not (yet) modeled.
+        public static string? GetParentFolderPath(string itemPath)
+        {
+            int pos = itemPath.LastIndexOf(FileNameSeparator);
+            if (pos < 0)
+                return null; //no separator: bare relative name
+            if (pos == 0)
+                return itemPath.Length == 1 ? null : FileNameSeparator.ToString(); //"/" -> null (device root); "/x" -> "/"
+            return itemPath[..pos];
+        }
     }
 }
